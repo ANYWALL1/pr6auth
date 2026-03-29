@@ -24,6 +24,7 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
             <TextBox x:Name="txtSearch" Grid.Column="0" 
@@ -51,76 +52,87 @@
                       Margin="0,0,10,0" SelectionChanged="cmbRoleFilter_SelectionChanged"
                       VerticalContentAlignment="Center"/>
 
-            <Button x:Name="btnAddEmployee" Grid.Column="2" Content="Добавить сотрудника" 
+            <Button x:Name="btnPrintList" Grid.Column="2" Content="Сохранить в PDF" 
+                    Width="150" Height="35" Click="btnPrintList_Click" Margin="0,0,10,0"
+                    Background="#FF4A90D9" Foreground="White" Cursor="Hand"
+                    VerticalContentAlignment="Center"/>
+
+            <Button x:Name="btnAddEmployee" Grid.Column="3" Content="Добавить сотрудника" 
                     Width="180" Height="35" Click="btnAddEmployee_Click"
                     Background="#FF76E383" Foreground="White" Cursor="Hand"
                     VerticalContentAlignment="Center"/>
         </Grid>
 
-        <!-- Список сотрудников -->
-        <ListView x:Name="lvEmployees" Grid.Row="2" 
-                  MouseDoubleClick="lvEmployees_MouseDoubleClick"
-                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-            <ListView.ContextMenu>
-                <ContextMenu>
-                    <MenuItem Header="Редактировать" Click="MenuEdit_Click"/>
-                    <MenuItem Header="Удалить" Click="MenuDelete_Click"/>
-                </ContextMenu>
-            </ListView.ContextMenu>
-            <ListView.ItemContainerStyle>
-                <Style TargetType="ListViewItem">
-                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                    <Setter Property="Margin" Value="5"/>
-                </Style>
-            </ListView.ItemContainerStyle>
-            <ListView.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <WrapPanel/>
-                </ItemsPanelTemplate>
-            </ListView.ItemsPanel>
-            <ListView.ItemTemplate>
-                <DataTemplate>
-                    <Border BorderBrush="#FF4A90D9" BorderThickness="1" Padding="10" 
-                            Width="180" Height="260" Background="#FFF5F9FF">
-                        <StackPanel HorizontalAlignment="Center">
-                            <Border BorderBrush="#FF4A90D9" BorderThickness="1" 
-                                    Width="100" Height="100" Margin="0,0,0,10">
-                                <Image Stretch="UniformToFill">
-                                    <Image.Style>
-                                        <Style TargetType="Image">
-                                            <Setter Property="Source" Value="{Binding UserPhoto}"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding UserPhoto}" Value="{x:Null}">
-                                                    <Setter Property="Source" Value="pack://application:,,,/Resources/default_user.png"/>
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding UserPhoto}" Value="">
-                                                    <Setter Property="Source" Value="pack://application:,,,/Resources/default_user.png"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Image.Style>
-                                </Image>
-                            </Border>
-                            
-                            <TextBlock Text="{Binding Role.RoleName}" 
-                                       HorizontalAlignment="Center" 
-                                       Foreground="#FF4A90D9" FontSize="14"
-                                       Margin="0,0,0,5"/>
-                            
-                            <TextBlock Text="{Binding FullName}" 
-                                       HorizontalAlignment="Center"
-                                       FontWeight="Bold" TextWrapping="Wrap" 
-                                       TextAlignment="Center" FontSize="14"
-                                       Margin="0,0,0,5"/>
-                            
-                            <TextBlock Text="{Binding UserEmail}" 
-                                       HorizontalAlignment="Center" 
-                                       Foreground="Gray" FontSize="12"
-                                       TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
-                    </Border>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
+        <!-- Список сотрудников для печати -->
+        <FlowDocumentReader x:Name="flowDocumentReader" Grid.Row="2" ViewingMode="Scroll">
+            <FlowDocument PageWidth="Auto">
+                <BlockUIContainer>
+                    <ListView x:Name="lvEmployees" 
+                              MouseDoubleClick="lvEmployees_MouseDoubleClick"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListView.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Редактировать" Click="MenuEdit_Click"/>
+                                <MenuItem Header="Удалить" Click="MenuDelete_Click"/>
+                            </ContextMenu>
+                        </ListView.ContextMenu>
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="Margin" Value="5"/>
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ListView.ItemsPanel>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="#FF4A90D9" BorderThickness="1" Padding="10" 
+                                        Width="180" Height="260" Background="#FFF5F9FF">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <Border BorderBrush="#FF4A90D9" BorderThickness="1" 
+                                                Width="100" Height="100" Margin="0,0,0,10">
+                                            <Image Stretch="UniformToFill">
+                                                <Image.Style>
+                                                    <Style TargetType="Image">
+                                                        <Setter Property="Source" Value="{Binding UserPhoto}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding UserPhoto}" Value="{x:Null}">
+                                                                <Setter Property="Source" Value="pack://application:,,,/Resources/default_user.png"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding UserPhoto}" Value="">
+                                                                <Setter Property="Source" Value="pack://application:,,,/Resources/default_user.png"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Image.Style>
+                                            </Image>
+                                        </Border>
+                                        
+                                        <TextBlock Text="{Binding Role.RoleName}" 
+                                                   HorizontalAlignment="Center" 
+                                                   Foreground="#FF4A90D9" FontSize="14"
+                                                   Margin="0,0,0,5"/>
+                                        
+                                        <TextBlock Text="{Binding FullName}" 
+                                                   HorizontalAlignment="Center"
+                                                   FontWeight="Bold" TextWrapping="Wrap" 
+                                                   TextAlignment="Center" FontSize="14"
+                                                   Margin="0,0,0,5"/>
+                                        
+                                        <TextBlock Text="{Binding UserEmail}" 
+                                                   HorizontalAlignment="Center" 
+                                                   Foreground="Gray" FontSize="12"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </BlockUIContainer>
+            </FlowDocument>
+        </FlowDocumentReader>
     </Grid>
 </Page>

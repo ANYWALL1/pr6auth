@@ -3,9 +3,13 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Data.Entity;
+using System.Windows.Documents;
 
 namespace ivaadg.Pages
 {
+    /// <summary>
+    /// Страница управления списком сотрудников с возможностью экспорта в PDF.
+    /// </summary>
     public partial class EmployeeList : Page
     {
         private User? _currentUser;
@@ -107,6 +111,50 @@ namespace ivaadg.Pages
                         MessageBox.Show($"Ошибка при удалении: {ex.Message}", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// Обрабатывает экспорт списка сотрудников в PDF через диалог печати.
+        /// Извлекает FlowDocument и отправляет его на печать/сохранение в PDF.
+        /// </summary>
+        private void btnPrintList_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                // Извлекаем FlowDocument из FlowDocumentReader
+                FlowDocument document = flowDocumentReader.Document;
+               
+                // Проверка документа на существование
+                if (document == null)
+                {
+                    MessageBox.Show("Не удалось получить документ для печати!", 
+                        "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                
+                PrintDialog printDialog = new PrintDialog();
+
+                
+                if (printDialog.ShowDialog() == true)
+                {
+                    // Приводим FlowDocument к интерфейсу IDocumentPaginatorSource
+                    // для корректной разбивки на страницы при печати
+                     
+                    IDocumentPaginatorSource idpSource = document;
+
+                    // Отправка на печать
+                    printDialog.PrintDocument(idpSource.DocumentPaginator, "Список сотрудников");
+
+                    MessageBox.Show("Документ отправлен на печать!", 
+                        "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                MessageBox.Show($"Ошибка при печати: {ex.Message}", 
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }
