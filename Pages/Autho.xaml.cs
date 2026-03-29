@@ -1,9 +1,11 @@
 using ivaadg.Models;
 using ivaadg.Services;
+using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Navigation;
+using System.Windows.Threading;
 
 namespace ivaadg.Pages
 {
@@ -11,11 +13,15 @@ namespace ivaadg.Pages
     public partial class Autho : Page
     {
         int click;
+        int failedAttempts;
+        DispatcherTimer lockTimer;
+        int remainingSeconds;
         
         public Autho()
         {
             InitializeComponent();
             click = 0;
+            failedAttempts = 0;
             ClearFields();
         }
 
@@ -51,6 +57,54 @@ namespace ivaadg.Pages
             click = 0;
         }
 
+        private void LockInterface()
+        {
+            tbLogin.IsEnabled = false;
+            tbPassword.IsEnabled = false;
+            tbCaptcha.IsEnabled = false;
+            btnEnter.IsEnabled = false;
+            btnEnterGuest.IsEnabled = false;
+            
+            remainingSeconds = 10;
+            tbTimer.Visibility = Visibility.Visible;
+            tbTimer.Text = $"Окно заблокировано. Осталось: {remainingSeconds} сек.";
+            
+            lockTimer = new DispatcherTimer();
+            lockTimer.Interval = System.TimeSpan.FromSeconds(1);
+            lockTimer.Tick += LockTimer_Tick;
+            lockTimer.Start();
+        }
+
+        private void LockTimer_Tick(object sender, System.EventArgs e)
+        {
+            remainingSeconds--;
+            
+            if (remainingSeconds > 0)
+            {
+                tbTimer.Text = $"Окно заблокировано. Осталось: {remainingSeconds} сек.";
+            }
+            else
+            {
+                lockTimer.Stop();
+                UnlockInterface();
+            }
+        }
+
+        private void UnlockInterface()
+        {
+            tbLogin.IsEnabled = true;
+            tbPassword.IsEnabled = true;
+            tbCaptcha.IsEnabled = true;
+            btnEnter.IsEnabled = true;
+            btnEnterGuest.IsEnabled = true;
+            
+            tbTimer.Visibility = Visibility.Collapsed;
+            tbTimer.Text = "";
+            
+            failedAttempts = 0;
+            ClearFields();
+        }
+
         private void btnEnter_Click(object sender, RoutedEventArgs e)
         {
             click += 1;
@@ -65,70 +119,51 @@ namespace ivaadg.Pages
 
             try
             {
-                // Хешируем пароль перед проверкой в БД
+                
                 string hashedPassword = Hash.HashPassword(password);
                 
                 RullEntities db = RullEntities.GetContext();
 
-                // Проверяем подключение - пробуем загрузить данные
-                try
-                {
-                    // Пробуем загрузить всех пользователей для диагностики
-                    var allUsers = db.User.ToList();
-                    var allRoles = db.Role.ToList();
-                    
-                    // Отладочная информация (можно убрать после исправления)
-                    System.Diagnostics.Debug.WriteLine($"Найдено пользователей в БД: {allUsers.Count}");
-                    System.Diagnostics.Debug.WriteLine($"Найдено ролей в БД: {allRoles.Count}");
-                }
-                catch (System.Exception ex)
-                {
-                    MessageBox.Show($"Ошибка при загрузке данных из БД:\n{ex.Message}\n\nПроверьте подключение к базе данных.");
-                    return;
-                }
+                
 
-                // Проверяем подключение и наличие пользователя
+                
                 var user = db.User.Where(x => x.UserLogin == login && x.UserPassword == hashedPassword).FirstOrDefault();
+
+                // Проверка рабочего времени для сотрудников
+                if (user != null && user.Role != null && user.Role.RoleName != "клиент")
+                {
+                    if (!UserGreetingService.IsWorkingHours())
+                    {
+                        MessageBox.Show("Доступ запрещен!\n\nРабочее время: с 10:00 до 19:00.\nВы можете войти в систему только в рабочее время.", 
+                            "Вне рабочего времени", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        ClearFields();
+                        return;
+                    }
+                }
 
                 if (click == 1)
                 {
                     if (user != null && user.Role != null)
                     {
-                        MessageBox.Show("Вы вошли под: " + user.Role.RoleName?.ToString());
+                        failedAttempts = 0;
                         ClearFields();
                         HideCaptcha();
-                        LoadPage(user.Role.RoleName ?? "", user);
+                        
+                        // Проверяем 2FA
+                        Check2FA(user);
                     }
                     else
                     {
-                        // Отладочная информация
-                        try
+                        failedAttempts++;
+                        
+                        if (failedAttempts >= 3)
                         {
-                            var allUsersList = db.User.ToList();
-                            var userExists = db.User.Any(x => x.UserLogin == login);
-                            
-                            if (!userExists)
-                            {
-                                string usersInfo = allUsersList.Count > 0 
-                                    ? $"Найдено пользователей в БД: {allUsersList.Count}\nЛогины: {string.Join(", ", allUsersList.Select(u => u.UserLogin))}"
-                                    : "В базе данных нет пользователей!";
-                                    
-                                MessageBox.Show($"Пользователь с логином '{login}' не найден в базе данных.\n\n{usersInfo}\n\nПроверьте:\n1. Выполнен ли SQL скрипт CreateDatabase.sql\n2. Правильность логина\n3. Названия таблиц в БД (должны быть 'User' и 'Role')");
-                            }
-                            else
-                            {
-                                // Проверяем хеш пароля
-                                var dbUser = db.User.FirstOrDefault(x => x.UserLogin == login);
-                                if (dbUser != null)
-                                {
-                                    MessageBox.Show($"Неверный пароль!\n\nВведенный хеш: {hashedPassword}\nХеш в БД: {dbUser.UserPassword}\n\nПроверьте правильность пароля или пересоздайте пользователя в БД.");
-                                }
-                            }
+                            MessageBox.Show("Превышено количество попыток входа. Окно будет заблокировано на 10 секунд.");
+                            LockInterface();
+                            return;
                         }
-                        catch (System.Exception ex)
-                        {
-                            MessageBox.Show($"Ошибка при проверке пользователей:\n{ex.Message}\n\nВозможно, проблема с названиями таблиц или подключением к БД.");
-                        }
+                        
+                        
                         tbPassword.Clear();
                         GenerateCapctcha();
                     }
@@ -140,13 +175,24 @@ namespace ivaadg.Pages
 
                     if (user != null && user.Role != null && captchaInput == captchaExpected)
                     {
-                        MessageBox.Show("Вы вошли под: " + user.Role.RoleName?.ToString());
+                        failedAttempts = 0;
                         ClearFields();
                         HideCaptcha();
-                        LoadPage(user.Role.RoleName ?? "", user);
+                        
+                        // Проверяем 2FA
+                        Check2FA(user);
                     }
                     else
                     {
+                        failedAttempts++;
+                        
+                        if (failedAttempts >= 3)
+                        {
+                            MessageBox.Show("Превышено количество попыток входа. Окно будет заблокировано на 10 секунд.");
+                            LockInterface();
+                            return;
+                        }
+                        
                         if (user == null)
                         {
                             MessageBox.Show("Неверный логин или пароль!");
@@ -190,6 +236,62 @@ namespace ivaadg.Pages
                     break;
             }
         }
+
+        private void btnForgotPassword_Click(object sender, RoutedEventArgs e)
+        {
+            NavigationService.Navigate(new ForgotPassword());
+        }
+
+        private async void Check2FA(User user)
+        {
+            if (!user.IsTwoFactorEnabled)
+            {
+                // 2FA отключен, сразу пускаем
+                LoadPage(user.Role?.RoleName ?? "", user);
+                return;
+            }
+
+            if (string.IsNullOrEmpty(user.UserEmail))
+            {
+                MessageBox.Show("У пользователя не указан email. Двухфакторная аутентификация недоступна.", 
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                LoadPage(user.Role?.RoleName ?? "", user);
+                return;
+            }
+
+            try
+            {
+                // Генерируем код
+                string code = Random.Shared.Next(1000, 9999).ToString();
+
+                // Отправляем на почту
+                var emailService = new EmailService();
+                await emailService.SendEmailAsync(
+                    user.UserEmail,
+                    "Код двухфакторной аутентификации",
+                    $"Ваш код для входа: {code}\n\nЕсли это были не вы, немедленно смените пароль.");
+
+                // Запрашиваем ввод кода
+                var inputDialog = new TwoFactorDialog(code);
+                if (inputDialog.ShowDialog() == true)
+                {
+                    // Код верный
+                    LoadPage(user.Role?.RoleName ?? "", user);
+                }
+                else
+                {
+                    MessageBox.Show("Неверный код. Вход отменен.", "Ошибка", 
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    ClearFields();
+                }
+            }
+            catch (System.Exception ex)
+            {
+                MessageBox.Show($"Ошибка при отправке кода: {ex.Message}", "Ошибка", 
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+                // В случае ошибки пускаем без 2FA
+                LoadPage(user.Role?.RoleName ?? "", user);
+            }
+        }
     }
 }
-

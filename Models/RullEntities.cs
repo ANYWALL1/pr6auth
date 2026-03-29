@@ -12,7 +12,7 @@ namespace ivaadg.Models
         public RullEntities()
             : base("name=RullEntities")
         {
-            // Отключаем проверку модели, так как БД создается через SQL скрипт
+            
             Database.SetInitializer<RullEntities>(null);
         }
 
@@ -27,7 +27,7 @@ namespace ivaadg.Models
 
         protected override void OnModelCreating(DbModelBuilder modelBuilder)
         {
-            // Указываем имена таблиц в БД (единственное число)
+            // имена таблиц в БД 
             modelBuilder.Entity<User>().ToTable("User");
             modelBuilder.Entity<Role>().ToTable("Role");
 

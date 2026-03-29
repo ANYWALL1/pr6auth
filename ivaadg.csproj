@@ -18,4 +18,8 @@
     </None>
   </ItemGroup>
 
+  <ItemGroup>
+    <Resource Include="Resources\default_user.png" />
+  </ItemGroup>
+
 </Project>

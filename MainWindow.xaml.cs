@@ -32,5 +32,10 @@ namespace ivaadg
                 btnBack.Visibility = Visibility.Hidden;
             }
         }
+
+        private void fr_content_Navigated(object sender, System.Windows.Navigation.NavigationEventArgs e)
+        {
+
+        }
     }
 }

@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:ivaadg"
         mc:Ignorable="d"
-        Title="Руль" Height="710" Width="1000" MinHeight="710" MinWidth="1000"
+        Title="wpfPR" Height="710" Width="1000" MinHeight="710" MinWidth="1000"
         WindowStartupLocation="CenterScreen">
     <Grid>
         <Grid.RowDefinitions>
@@ -20,6 +20,6 @@
         </Grid>
         
         <Frame x:Name="fr_content" Grid.Row="1" NavigationUIVisibility="Hidden"
-               ContentRendered="frContent_ContentRendered"/>
+               ContentRendered="frContent_ContentRendered" Navigated="fr_content_Navigated"/>
     </Grid>
 </Window>

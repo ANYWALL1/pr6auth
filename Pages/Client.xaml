@@ -9,7 +9,17 @@
       Title="Client"
       Background="White">
     <Grid>
-        <TextBlock Text="Страница клиента" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="24"/>
+        <StackPanel>
+            <TextBlock x:Name="tbGreeting" 
+                       Text="Доброе утро/день/вечер!" 
+                       HorizontalAlignment="Center" 
+                       Margin="20" 
+                       FontSize="28" 
+                       FontWeight="Bold"
+                       TextWrapping="Wrap"
+                       TextAlignment="Center"/>
+            <TextBlock Text="Страница клиента" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="24"/>
+        </StackPanel>
     </Grid>
 </Page>
 
