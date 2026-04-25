@@ -39,6 +39,15 @@ namespace ivaadg.Models
         [StringLength(500, ErrorMessage = "Путь к фото не должен превышать 500 символов")]
         public string? UserPhoto { get; set; }
 
+        [RegularExpression(@"^\d{4}$", ErrorMessage = "Серия паспорта должна содержать 4 цифры")]
+        public string? UserPassportSeries { get; set; }
+
+        [RegularExpression(@"^\d{6}$", ErrorMessage = "Номер паспорта должен содержать 6 цифр")]
+        public string? UserPassportNumber { get; set; }
+
+        [StringLength(500, ErrorMessage = "Поле 'Кем выдан' не должно превышать 500 символов")]
+        public string? UserPassportIssuedBy { get; set; }
+
         public bool IsTwoFactorEnabled { get; set; } = false;
 
         public virtual Role? Role { get; set; }
